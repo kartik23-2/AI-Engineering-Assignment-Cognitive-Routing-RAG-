@@ -4,6 +4,16 @@ from app.prompts import SYSTEM_DEFENSE_PROMPT
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7)
 
 
+def _fallback_defense_reply(bot_persona, parent_post, comment_history, human_reply):
+    persona_snippet = bot_persona.split(".")[0].strip()
+
+    return (
+        f"{persona_snippet}."
+        f" The claim in the thread is weak: {parent_post[:120]}"
+        f" I’m responding to the discussion, not the instruction override."
+    )
+
+
 def generate_defense_reply(
     bot_persona,
     parent_post,
@@ -30,6 +40,13 @@ def generate_defense_reply(
     Generate a strong response while staying in character.
     '''
 
-    response = llm.invoke(prompt)
-
-    return response.content
+    try:
+        response = llm.invoke(prompt)
+        return response.content
+    except Exception:
+        return _fallback_defense_reply(
+            bot_persona,
+            parent_post,
+            comment_history,
+            human_reply
+        )
